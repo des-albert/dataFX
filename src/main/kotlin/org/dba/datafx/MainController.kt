@@ -270,39 +270,134 @@ class MainController {
 
     @FXML
     fun deleteUCID() {
-        val ucidToDelete = textFieldUCID.text
+        val ucidToDelete = textFieldUCID.text.trim()
+
         if (ucidToDelete.isBlank()) {
-            textAreaResult.text = "Please enter a UCID to load."
+            textAreaResult.text = "Please enter a UCID to delete."
             return
         }
+
+        buttonDelete.isDisable = true
+
         controllerScope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
 
-            withContext(Dispatchers.IO) {
+                    // Find record first so we know which archive file belongs to it
+                    val config = MongoManage.collection
+                        .find(eq("ucid", ucidToDelete))
+                        .firstOrNull()
 
-                val config = MongoManage.collection.find(eq("ucid", ucidToDelete)).firstOrNull()
-                if (config != null) {
-                    val fileToDelete = config.fileName
+                    if (config == null) {
+                        return@withContext DeleteResult.NotFound
+                    }
 
+                    val fileName = config.fileName
 
-                    deleteFileFromArchive(fileToDelete, archiveYearPath)
-                    MongoManage.collection.findOneAndDelete(eq("ucid", ucidToDelete))
+                    // Delete database record FIRST
+                    val dbResult = MongoManage.collection
+                        .deleteOne(eq("ucid", ucidToDelete))
 
-                    textAreaResult.text = "Successfully deleted data for UCID: $ucidToDelete"
+                    // Do NOT touch archive if database deletion failed
+                    if (dbResult.deletedCount != 1L) {
+                        return@withContext DeleteResult.DatabaseDeleteFailed
+                    }
 
-                } else {
-                    textAreaResult.text = "No data found for UCID: $ucidToDelete"
+                    // Database deletion succeeded, now delete archive file
+                    val fileDeleted = deleteFileFromArchive(
+                        fileName = fileName,
+                        dirName = archiveYearPath
+                    )
+
+                    if (fileDeleted) {
+                        DeleteResult.Success
+                    } else {
+                        DeleteResult.ArchiveDeleteFailed(fileName)
+                    }
                 }
+
+                // JavaFX thread
+                when (result) {
+
+                    DeleteResult.Success -> {
+                        textAreaResult.text =
+                            "Successfully deleted UCID: $ucidToDelete"
+
+                        textFieldUCID.clear()
+                    }
+
+                    DeleteResult.NotFound -> {
+                        textAreaResult.text =
+                            "No data found for UCID: $ucidToDelete"
+                    }
+
+                    DeleteResult.DatabaseDeleteFailed -> {
+                        textAreaResult.text =
+                            "Unable to delete database record for UCID: $ucidToDelete.\n" +
+                                    "The archive file was NOT deleted."
+                    }
+
+                    is DeleteResult.ArchiveDeleteFailed -> {
+                        textAreaResult.text =
+                            "Database record for UCID $ucidToDelete was deleted, " +
+                                    "but the archive file could not be deleted:\n" +
+                                    result.fileName
+                    }
+                }
+
+            } catch (e: Exception) {
+                if (e is CancellationException) {
+                    ensureActive()
+                }
+
+                logger.error(
+                    "Error deleting UCID: $ucidToDelete",
+                    e
+                )
+
+                textAreaResult.text =
+                    "Error deleting UCID: $ucidToDelete\n${e.message}"
+
+            } finally {
+                buttonDelete.isDisable = false
             }
         }
     }
 
-    private fun deleteFileFromArchive(fileName: String, dirName: String) {
-        try {
+
+    private fun deleteFileFromArchive(
+        fileName: String,
+        dirName: String
+    ): Boolean {
+        return try {
+
             val filePath = Paths.get(dirName, fileName)
+
             Files.deleteIfExists(filePath)
+
         } catch (e: IOException) {
-            logger.error("Failed to delete file: $fileName", e)
+
+            logger.error(
+                "Failed to delete archive file: $fileName",
+                e
+            )
+
+            false
         }
+    }
+
+
+    private sealed class DeleteResult {
+
+        data object Success : DeleteResult()
+
+        data object NotFound : DeleteResult()
+
+        data object DatabaseDeleteFailed : DeleteResult()
+
+        data class ArchiveDeleteFailed(
+            val fileName: String
+        ) : DeleteResult()
     }
 
     @FXML
@@ -317,6 +412,9 @@ class MainController {
                 }
                 textAreaResult.appendText("Finished processing all files.\n")
             } catch (e: Exception) {
+                if (e is CancellationException) {
+                    ensureActive()
+                }
                 logger.error("A critical error occurred during file processing.", e)
                 textAreaResult.appendText("ERROR: An unexpected error occurred. Check logs.\n")
             } finally {
@@ -354,6 +452,9 @@ class MainController {
                     textAreaResult.appendText("Processed and archived: ${filePath.fileName}\n")
                 }
             } catch (e: Exception) {
+                if (e is CancellationException) {
+                    currentCoroutineContext().ensureActive()
+                }
                 logger.error("Failed to process file $filePath", e)
                 withContext(Dispatchers.JavaFx) {
                     textAreaResult.appendText("ERROR processing file: ${filePath.fileName}. See logs.\n")
@@ -479,6 +580,9 @@ class MainController {
                     ucidTableView.placeholder = Label("No data found for OPE: $opeToFind.")
                 }
             } catch (e: Exception) {
+                if (e is CancellationException) {
+                    ensureActive()
+                }
                 logger.error("Failed to fetch details for OPE: $opeToFind", e)
                 ucidTableView.placeholder = Label("Error loading details. See logs for details.")
             } finally {
@@ -529,6 +633,9 @@ class MainController {
                 }
 
             } catch (e: Exception) {
+                if (e is CancellationException) {
+                    ensureActive()
+                }
                 logger.error("Failed to generate product report", e)
                 productTableView.placeholder = Label("Error loading report. See logs for details.")
             } finally {
@@ -609,6 +716,9 @@ class MainController {
                     )
 
             } catch (e: Exception) {
+                if (e is CancellationException) {
+                    ensureActive()
+                }
                 logger.error("Failed to generate product report", e)
                 opportunityTableView.placeholder = Label("Error loading report. See logs for details.")
             } finally {
