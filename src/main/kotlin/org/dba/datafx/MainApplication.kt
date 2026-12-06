@@ -10,8 +10,6 @@ class MainApplication : Application() {
 
     override fun start(stage: Stage) {
 
-        MongoManage.connect()
-
         val fxmlLoader = FXMLLoader(MainApplication::class.java.getResource("main.fxml"))
         val scene = Scene(fxmlLoader.load(), 1100.0, 700.0)
         val icon = Image(javaClass.getResourceAsStream("/img/dataFX.png"))
@@ -21,7 +19,6 @@ class MainApplication : Application() {
         stage.show()
     }
 }
-
 
 fun main() {
     Application.launch(MainApplication::class.java)

@@ -28,9 +28,7 @@ import java.time.Month
 import java.time.format.TextStyle
 import java.util.*
 
-
 class MainController {
-
 
     @FXML
     lateinit var productYearTextField: TextField
@@ -42,19 +40,24 @@ class MainController {
     lateinit var productComboBox: ComboBox<String>
 
     @FXML
-    lateinit var ucidProductColumn: TableColumn<ProductOpportunity, String>
+    lateinit var ucidProductColumn:
+            TableColumn<ProductOpportunity, String>
 
     @FXML
-    lateinit var customerColumn: TableColumn<ProductOpportunity, String>
+    lateinit var customerColumn:
+            TableColumn<ProductOpportunity, String>
 
     @FXML
-    lateinit var opportunityColumn: TableColumn<ProductOpportunity, String>
+    lateinit var opportunityColumn:
+            TableColumn<ProductOpportunity, String>
 
     @FXML
-    lateinit var productDateColumn: TableColumn<ProductOpportunity, String>
+    lateinit var productDateColumn:
+            TableColumn<ProductOpportunity, String>
 
     @FXML
-    lateinit var opportunityTableView: TableView<ProductOpportunity>
+    lateinit var opportunityTableView:
+            TableView<ProductOpportunity>
 
     @FXML
     lateinit var tabProduct: Tab
@@ -63,25 +66,32 @@ class MainController {
     lateinit var monthComboBox: ComboBox<String>
 
     @FXML
-    lateinit var fileColumn: TableColumn<UcidDetails, String>
+    lateinit var fileColumn:
+            TableColumn<UcidDetails, String>
 
     @FXML
-    lateinit var exportDateColumn: TableColumn<UcidDetails, String>
+    lateinit var exportDateColumn:
+            TableColumn<UcidDetails, String>
 
     @FXML
-    lateinit var ucidColumn: TableColumn<UcidDetails, String>
+    lateinit var ucidColumn:
+            TableColumn<UcidDetails, String>
 
     @FXML
-    lateinit var productColumn: TableColumn<ProductCount, String>
+    lateinit var productColumn:
+            TableColumn<ProductCount, String>
 
     @FXML
-    lateinit var countColumn: TableColumn<ProductCount, Int>
+    lateinit var countColumn:
+            TableColumn<ProductCount, Int>
 
     @FXML
-    lateinit var ucidTableView: TableView<UcidDetails>
+    lateinit var ucidTableView:
+            TableView<UcidDetails>
 
     @FXML
-    lateinit var productTableView: TableView<ProductCount>
+    lateinit var productTableView:
+            TableView<ProductCount>
 
     @FXML
     lateinit var reportButton: Button
@@ -99,11 +109,7 @@ class MainController {
     lateinit var buttonLoad: Button
 
     @FXML
-    lateinit var buttonDetete: Button
-
-    @FXML
     lateinit var opeSearchButton: Button
-
 
     @FXML
     lateinit var yearGroup: ToggleGroup
@@ -112,10 +118,10 @@ class MainController {
     lateinit var radio2024: RadioButton
 
     @FXML
-    lateinit var radio2026: RadioButton
+    lateinit var radio2025: RadioButton
 
     @FXML
-    lateinit var radio2025: RadioButton
+    lateinit var radio2026: RadioButton
 
     @FXML
     lateinit var yearTextField: TextField
@@ -162,105 +168,234 @@ class MainController {
     @FXML
     lateinit var labelJDK: Label
 
-
     private val controllerScope = CoroutineScope(Dispatchers.JavaFx + SupervisorJob())
 
-    var ucidFileName: String = ""
-    var ucidDirName: String = ""
-    var currentYear: String = "2026"
-    val archiveRootPath = "C:\\Users\\albertd\\OneDrive - Hewlett Packard Enterprise\\HPE\\Configs\\"
-    var archiveYearPath = archiveRootPath + currentYear
-    val downloadPath: Path = Paths.get("C:\\Users\\albertd\\Downloads")
+    private var ucidFileName: String = ""
+    private var ucidDirName: String = ""
+    private var currentYear: String = "2026"
 
-    var products: List<String> = emptyList()
+    private val archiveRootPath =
+        "C:\\Users\\albertd\\OneDrive - Hewlett Packard Enterprise\\HPE\\Configs\\"
+
+    private var archiveYearPath = archiveRootPath + currentYear
+    private val downloadPath: Path = Paths.get("C:\\Users\\albertd\\Downloads")
+    private var products: List<String> = emptyList()
 
     companion object {
-        val logger: Logger = LoggerFactory.getLogger("dataFX")
+        val logger: Logger =
+            LoggerFactory.getLogger("dataFX")
     }
 
     @FXML
     fun initialize() {
-
-        MongoManage.select(currentYear)
-
         labelJDK.text = "Java SDK version: ${Runtime.version()}"
         labelJavaFX.text = "JavaFX version: ${System.getProperty("javafx.runtime.version")}"
 
+        configureTableColumns()
+        configureMonthList()
+
+        val currentCalendarYear = LocalDate.now().year.toString()
+        yearTextField.text = currentCalendarYear
+        productYearTextField.text = currentCalendarYear
+
+        selectInitialYearRadioButton()
+        initializeMongoDB()
+    }
+
+    private fun configureTableColumns() {
         ucidColumn.cellValueFactory = PropertyValueFactory("ucid")
         exportDateColumn.cellValueFactory = PropertyValueFactory("exportDate")
         fileColumn.cellValueFactory = PropertyValueFactory("fileName")
-
         productColumn.cellValueFactory = PropertyValueFactory("product")
         countColumn.cellValueFactory = PropertyValueFactory("count")
-
         opportunityColumn.cellValueFactory = PropertyValueFactory("ope")
         customerColumn.cellValueFactory = PropertyValueFactory("customer")
         ucidProductColumn.cellValueFactory = PropertyValueFactory("ucid")
         productDateColumn.cellValueFactory = PropertyValueFactory("exportDate")
+    }
 
+    private fun configureMonthList() {
 
-        val months = Month.entries.map { it.getDisplayName(TextStyle.FULL, Locale.ENGLISH) }
+        val months = Month.entries.map {
+            it.getDisplayName(TextStyle.FULL, Locale.ENGLISH)
+        }
         monthComboBox.items = FXCollections.observableArrayList(months)
-        yearTextField.text = LocalDate.now().year.toString()
-        productYearTextField.text = LocalDate.now().year.toString()
 
-        loadProducts()
+        val currentMonthName = LocalDate.now().month.getDisplayName(TextStyle.FULL, Locale.ENGLISH)
+        monthComboBox.selectionModel.select(currentMonthName)
+    }
+
+    private fun selectInitialYearRadioButton() {
+
+        val initialRadio =
+            listOf(
+                radio2024,
+                radio2025,
+                radio2026
+            ).firstOrNull {
+                it.text.trim() == currentYear
+            }
+
+        initialRadio?.isSelected = true
+    }
+
+    private fun initializeMongoDB() {
+        val requestedYear = currentYear
+        controllerScope.launch {
+            textAreaResult.text = "Connecting to MongoDB..."
+
+            try {
+                val initializationResult = withContext(Dispatchers.IO) {
+
+                    if (!MongoManage.connect()) {
+                        throw IllegalStateException("Unable to connect to MongoDB.")
+                    }
+
+                    val collection = MongoManage.select(requestedYear)
+                    val count = collection.countDocuments()
+                    val availableProducts =
+                        collection
+                            .distinct<String>(
+                                "product",
+                                Filters.ne("product", null)
+                            )
+                            .toList()
+                            .sorted()
+                    count to availableProducts
+                }
+                if (requestedYear != currentYear) {
+                    return@launch
+                }
+                val (count, availableProducts) = initializationResult
+
+                products = availableProducts
+                updateProductComboBox(products)
+
+                textAreaResult.text = "MongoDB connected. Year $requestedYear selected. Configuration count: $count"
+
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+
+                logger.error("Unable to initialize MongoDB", e)
+
+                textAreaResult.text =
+                    "Unable to initialize MongoDB:\n" + (e.message ?: e.javaClass.simpleName)
+            }
+        }
+    }
+
+    private fun updateProductComboBox(
+        availableProducts: List<String>
+    ) {
+        productComboBox.items.setAll(availableProducts)
+
+        if (availableProducts.isNotEmpty()) {
+            productComboBox.selectionModel.selectFirst()
+        } else {
+            productComboBox.selectionModel.clearSelection()
+        }
     }
 
     @FXML
     fun yearSelect() {
-        val selectedToggle = yearGroup.selectedToggle
-        var selectedYear = ""
-        if (selectedToggle != null) {
-            val selectedRadio = selectedToggle as RadioButton
-            selectedYear = selectedRadio.text
+
+        val selectedRadio =
+            yearGroup.selectedToggle as? RadioButton ?: return
+        val selectedYear = selectedRadio.text.trim()
+        if (selectedYear.isBlank()) {
+            return
         }
-        if (selectedYear != currentYear) {
-            currentYear = selectedYear
 
+        if (selectedYear == currentYear) {
+            return
+        }
 
-            MongoManage.select(selectedYear)
-            archiveYearPath = archiveRootPath + currentYear
+        currentYear = selectedYear
+        archiveYearPath = archiveRootPath + selectedYear
 
-            controllerScope.launch {
-                val count = withContext(Dispatchers.IO) {
-                    MongoManage.collection.countDocuments()
+        controllerScope.launch {
 
+            textAreaResult.text = "Selecting year $selectedYear..."
+
+            try {
+                val yearResult = withContext(Dispatchers.IO) {
+                    val collection =
+                        MongoManage.select(selectedYear)
+
+                    val count = collection.countDocuments()
+
+                    val yearProducts = collection
+                        .distinct<String>(
+                            "product",
+                            Filters.ne("product", null)
+                        )
+                        .toList()
+                        .sorted()
+                    count to yearProducts
                 }
-                textAreaResult.text = "Year $currentYear selected count: $count"
+
+                if (selectedYear != currentYear) {
+                    return@launch
+                }
+
+                val (count, yearProducts) = yearResult
+
+                products = yearProducts
+                updateProductComboBox(products)
+
+                textAreaResult.text = "Year $selectedYear selected. Configuration count: $count"
+
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+
+                logger.error("Failed to select year $selectedYear", e)
+
+                textAreaResult.text =
+                    "Failed to select year $selectedYear:\n" + (e.message ?: e.javaClass.simpleName)
             }
         }
-
     }
 
     @FXML
     fun loadUCID() {
+
         val ucidToFind = textFieldUCID.text.trim()
+
         if (ucidToFind.isBlank()) {
             textAreaResult.text = "Please enter a UCID to load."
             return
         }
-
+        val requestedYear = currentYear
         buttonLoad.isDisable = true
         textAreaResult.text = "Loading UCID: $ucidToFind..."
 
         controllerScope.launch {
+
             try {
                 val config = withContext(Dispatchers.IO) {
-                    MongoManage.collection
+
+                    val collection = MongoManage.select(requestedYear)
+                    MongoManage.select(requestedYear)
+
+                    collection
                         .find(eq("ucid", ucidToFind))
                         .firstOrNull()
                 }
+
                 if (config != null) {
                     textFieldOPE.text = config.ope
                     textFieldProduct.text = config.product
                     textFieldFileName.text = config.fileName
+
                     textFieldCustomer.text = config.customer
                     textFieldDate.text = config.exportDate
 
                     val configFile = File(config.fileName)
 
                     ucidDirName = configFile.parent ?: ""
+
                     ucidFileName = configFile.name
 
                     textAreaResult.text = "Successfully loaded data for customer: ${config.customer}"
@@ -273,18 +408,19 @@ class MainController {
 
                     textAreaResult.text = "No data found for UCID: $ucidToFind"
                 }
+
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+
                 ucidDirName = ""
                 ucidFileName = ""
 
                 clearLoadedUCIDFields()
-                logger.error(
-                    "Error loading UCID: $ucidToFind",e)
 
-                textAreaResult.text =
-                    "Error loading UCID: $ucidToFind\n${e.message}"
+                logger.error("Error loading UCID: $ucidToFind", e)
+
+                textAreaResult.text = "Error loading UCID: $ucidToFind\n" + (e.message ?: e.javaClass.simpleName)
 
             } finally {
                 buttonLoad.isDisable = false
@@ -302,21 +438,29 @@ class MainController {
 
     @FXML
     fun deleteUCID() {
-        val ucidToDelete = textFieldUCID.text.trim()
+
+        val ucidToDelete =
+            textFieldUCID.text.trim()
 
         if (ucidToDelete.isBlank()) {
             textAreaResult.text = "Please enter a UCID to delete."
             return
         }
 
+        val requestedYear = currentYear
+
+        val requestedArchivePath = archiveRootPath + requestedYear
+
         buttonDelete.isDisable = true
 
         controllerScope.launch {
-            try {
-                val result = withContext(Dispatchers.IO) {
 
-                    // Find record first so we know which archive file belongs to it
-                    val config = MongoManage.collection
+            try {
+                val result: Any = withContext(Dispatchers.IO) {
+
+                    val collection = MongoManage.select(requestedYear)
+
+                    val config = collection
                         .find(eq("ucid", ucidToDelete))
                         .firstOrNull()
 
@@ -324,56 +468,45 @@ class MainController {
                         return@withContext DeleteResult.NotFound
                     }
 
-                    val fileName = config.fileName
+                    val relativeFileName = config.fileName
 
-                    // Delete database record FIRST
-                    val dbResult = MongoManage.collection
-                        .deleteOne(eq("ucid", ucidToDelete))
-
-                    // Do NOT touch archive if database deletion failed
-                    if (dbResult.deletedCount != 1L) {
+                    val databaseResult =
+                        collection.deleteOne(eq("ucid", ucidToDelete))
+                    if (databaseResult.deletedCount != 1L) {
                         return@withContext DeleteResult.DatabaseDeleteFailed
                     }
 
-                    // Database deletion succeeded, now delete archive file
                     val fileDeleted = deleteFileFromArchive(
-                        fileName = fileName,
-                        dirName = archiveYearPath
+                        relativeFileName = relativeFileName,
+                        archivePath = requestedArchivePath
                     )
 
                     if (fileDeleted) {
                         DeleteResult.Success
                     } else {
-                        DeleteResult.ArchiveDeleteFailed(fileName)
+                        DeleteResult.ArchiveDeleteFailed(relativeFileName)
                     }
                 }
 
-                // JavaFX thread
                 when (result) {
 
                     DeleteResult.Success -> {
-                        textAreaResult.text =
-                            "Successfully deleted UCID: $ucidToDelete"
+                        textAreaResult.text = "Successfully deleted UCID: $ucidToDelete"
 
                         textFieldUCID.clear()
+                        clearLoadedUCIDFields()
+
+                        ucidDirName = ""
+                        ucidFileName = ""
                     }
 
                     DeleteResult.NotFound -> {
-                        textAreaResult.text =
-                            "No data found for UCID: $ucidToDelete"
+                        textAreaResult.text = "No data found for UCID: $ucidToDelete"
                     }
 
                     DeleteResult.DatabaseDeleteFailed -> {
                         textAreaResult.text =
-                            "Unable to delete database record for UCID: $ucidToDelete.\n" +
-                                    "The archive file was NOT deleted."
-                    }
-
-                    is DeleteResult.ArchiveDeleteFailed -> {
-                        textAreaResult.text =
-                            "Database record for UCID $ucidToDelete was deleted, " +
-                                    "but the archive file could not be deleted:\n" +
-                                    result.fileName
+                            "Unable to delete database record for UCID: $ucidToDelete.\nThe archive file was NOT deleted."
                     }
                 }
 
@@ -382,10 +515,11 @@ class MainController {
             } catch (e: Exception) {
 
                 logger.error(
-                    "Error deleting UCID: $ucidToDelete",e)
+                    "Error deleting UCID: $ucidToDelete", e
+                )
 
                 textAreaResult.text =
-                    "Error deleting UCID: $ucidToDelete\n${e.message}"
+                    "Error deleting UCID: $ucidToDelete\n" + (e.message ?: e.javaClass.simpleName)
 
             } finally {
                 buttonDelete.isDisable = false
@@ -393,89 +527,143 @@ class MainController {
         }
     }
 
-
     private fun deleteFileFromArchive(
-        fileName: String,
-        dirName: String
+        relativeFileName: String,
+        archivePath: String
     ): Boolean {
+
         return try {
+            val filePath = Paths.get(archivePath, relativeFileName)
 
-            val filePath = Paths.get(dirName, fileName)
+            val deleted = Files.deleteIfExists(filePath)
 
-            Files.deleteIfExists(filePath)
+            if (!deleted) {
+                logger.warn("Archive file does not exist: $filePath")
+            }
+            deleted
 
         } catch (e: IOException) {
-
-            logger.error(
-                "Failed to delete archive file: $fileName",e)
-
+            logger.error("Failed to delete archive file: $relativeFileName", e)
             false
         }
     }
 
-
     private sealed class DeleteResult {
 
         data object Success : DeleteResult()
-
         data object NotFound : DeleteResult()
-
         data object DatabaseDeleteFailed : DeleteResult()
 
-        data class ArchiveDeleteFailed(
-            val fileName: String
-        ) : DeleteResult()
+        data class ArchiveDeleteFailed(val fileName: String) : DeleteResult()
     }
 
     @FXML
     fun storeConfigData() {
+
+        val requestedYear = currentYear
+
         buttonStore.isDisable = true
-        textAreaResult.text = "Starting to process files...\n"
+
+        textAreaResult.text = "Starting to process files for year $requestedYear...\n"
 
         controllerScope.launch {
+
             try {
-                withContext(Dispatchers.IO) {
-                    processExcelFiles()
+                val summary = withContext(Dispatchers.IO) {
+                    processExcelFiles(requestedYear)
+
                 }
-                textAreaResult.appendText("Finished processing all files.\n")
+
+                textAreaResult.appendText(
+                    "Finished processing files. " +
+                            "Processed: ${summary.processed}, " +
+                            "skipped: ${summary.skipped}, " +
+                            "failed: ${summary.failed}.\n"
+                )
+
+                /*
+                 * Refresh products and document count after
+                 * importing records.
+                 */
+                if (requestedYear == currentYear) {
+                    refreshSelectedYear(requestedYear)
+                }
+
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                logger.error("A critical error occurred during file processing.", e)
-                textAreaResult.appendText("ERROR: An unexpected error occurred. Check logs.\n")
+
+                logger.error(
+                    "A critical error occurred during file processing.", e
+                )
+
+                textAreaResult.appendText(
+                    "ERROR: An unexpected error occurred. Check logs.\n"
+                )
+
             } finally {
                 buttonStore.isDisable = false
             }
         }
     }
 
+    private suspend fun processExcelFiles(
+        requestedYear: String
+    ): ProcessingSummary {
 
-    private suspend fun processExcelFiles() {
+        val collection = MongoManage.select(requestedYear)
 
-        products = loadProductList()
+        val requestedArchivePath = archiveRootPath + requestedYear
+
+        val validProducts = loadProductList()
+
+        products = validProducts
 
         withContext(Dispatchers.JavaFx) {
-            productComboBox.items.setAll(products)
+            productComboBox.items.setAll(validProducts)
         }
 
         if (!Files.isDirectory(downloadPath)) {
+
             logger.error("Downloads directory not found: $downloadPath")
 
             withContext(Dispatchers.JavaFx) {
-                textAreaResult.appendText("ERROR: Downloads directory not found.\n") }
-            return
+                textAreaResult.appendText("ERROR: Downloads directory $downloadPath not found.\n")
+            }
+
+            return ProcessingSummary(
+                processed = 0,
+                skipped = 0,
+                failed = 0
+            )
         }
 
-        val excelFiles = findExcelFiles(downloadPath)
+        val excelFiles =
+            findExcelFiles(downloadPath)
+
         withContext(Dispatchers.JavaFx) {
-            textAreaResult.appendText("Found ${excelFiles.size} Excel files to process.\n") }
+            textAreaResult.appendText("Found ${excelFiles.size} Excel files to process.\n")
+        }
+
+        var processed = 0
+        var skipped = 0
+        var failed = 0
 
         for (filePath in excelFiles) {
-            currentCoroutineContext().ensureActive()
-            try {
-                val result = parseConfigFromFile(filePath)
 
-                if (result == null) {
+            currentCoroutineContext()
+                .ensureActive()
+
+            try {
+                val parseResult = parseConfigFromFile(
+                    filePath = filePath,
+                    validProducts = validProducts,
+                    archivePath = requestedArchivePath
+                )
+                if (parseResult == null) {
+
+                    skipped++
+
                     logger.warn("File ${filePath.fileName} is not a valid config file.")
                     withContext(Dispatchers.JavaFx) {
                         textAreaResult.appendText("Skipped invalid config file: ${filePath.fileName}\n")
@@ -483,162 +671,308 @@ class MainController {
                     continue
                 }
 
-                val (newConfig, dirName) = result
+                val (newConfig, dirName) = parseResult
 
-                MongoManage.collection.insertOne(newConfig)
+                collection.insertOne(newConfig)
+
                 logger.info("Successfully inserted config from: ${newConfig.fileName}")
 
-                moveFileToArchive(filePath, dirName)
+                try {
+                    moveFileToArchive(sourcePath = filePath, dirName = dirName, archivePath = requestedArchivePath)
+                } catch (e: Exception) {
 
-                logger.info(
-                    "Successfully archived file: $filePath"
-                )
+                    /*
+                     * Compensating action: remove the database
+                     * record if archiving the file fails.
+                     */
+                    val rollbackResult = collection.deleteOne(eq("ucid", newConfig.ucid))
+
+                    logger.error(
+                        "Archive failed for $filePath. Database rollback deleted ${rollbackResult.deletedCount} record(s).",
+                        e
+                    )
+
+                    throw e
+                }
+
+                processed++
+
+                logger.info("Successfully archived file: $filePath")
 
                 withContext(Dispatchers.JavaFx) {
                     textAreaResult.appendText("Processed and archived: ${filePath.fileName}\n")
                 }
+
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+
+                failed++
+
                 logger.error("Failed to process file $filePath", e)
+
                 withContext(Dispatchers.JavaFx) {
                     textAreaResult.appendText("ERROR processing file: ${filePath.fileName}. See logs.\n")
                 }
             }
         }
+
+        return ProcessingSummary(processed = processed, skipped = skipped, failed = failed)
     }
+
+    private data class ProcessingSummary(val processed: Int, val skipped: Int, val failed: Int)
 
     private fun loadProductList(): List<String> {
-        val fileName = "/productList.txt"
+
+        val resourceName = "/productList.txt"
+
         return try {
-            val inputStream = MainController::class.java.getResourceAsStream(fileName)
-                ?: throw IOException("Resource not found: $fileName")
-            inputStream.bufferedReader().use { it.readLines() }
+            val inputStream = MainController::class.java.getResourceAsStream(resourceName)
+                ?: throw IOException("Resource not found: $resourceName")
+
+            inputStream
+                .bufferedReader()
+                .use { reader ->
+                    reader
+                        .readLines()
+                        .map { it.trim() }
+                        .filter { it.isNotBlank() }
+                        .distinct()
+                        .sorted()
+                }
 
         } catch (e: IOException) {
-            logger.error("Failed to load search list from file $fileName", e)
-            return emptyList()
+
+            logger.error("Failed to load product list from $resourceName", e)
+
+            emptyList()
         }
     }
 
-    private fun loadProducts() {
-        controllerScope.launch {
-            products = withContext(Dispatchers.IO) {
-                MongoManage.collection.distinct<String>("product", Filters.ne("product", null)).toList().sorted()
-            }
-            productComboBox.items.setAll(products)
-            productComboBox.selectionModel.selectFirst()
+    private suspend fun refreshSelectedYear(requestedYear: String) {
+
+        val refreshResult = withContext(Dispatchers.IO) {
+
+            val collection = MongoManage.select(requestedYear)
+            val count = collection.countDocuments()
+            val refreshedProducts = collection
+                .distinct<String>("product", Filters.ne("product", null))
+                .toList()
+                .sorted()
+
+            count to refreshedProducts
         }
 
-    }
+        if (requestedYear != currentYear) {
+            return
+        }
 
+        val (count, refreshedProducts) = refreshResult
+
+        products = refreshedProducts
+        updateProductComboBox(products)
+
+        textAreaResult.appendText("Year $requestedYear now contains $count configurations.\n")
+    }
 
     private fun findExcelFiles(directoryPath: Path): List<Path> {
+
         return try {
-            Files.walk(directoryPath, 1)
-                .filter {
-                    Files.isRegularFile(it) && (it.toString().endsWith(".xlsx"))
-                }
-                .toList()
+            Files.walk(directoryPath, 1).use { pathStream ->
+
+                pathStream
+                    .filter { path ->
+                        Files.isRegularFile(path) &&
+                                path.fileName
+                                    .toString()
+                                    .endsWith(".xlsx", ignoreCase = true)
+                    }
+                    .toList()
+            }
+
         } catch (e: IOException) {
+
             logger.error("Error walking directory $directoryPath", e)
             emptyList()
         }
     }
 
-    private fun moveFileToArchive(sourcePath: Path, dirName: String) {
-        try {
-            val archiveDir = Paths.get(archiveYearPath, dirName)
-            Files.createDirectories(archiveDir)
-            val destinationPath = archiveDir.resolve(sourcePath.fileName)
-            Files.move(sourcePath, destinationPath, StandardCopyOption.REPLACE_EXISTING)
-        } catch (e: IOException) {
-            logger.error("Failed to archive file: $sourcePath", e)
+    private fun moveFileToArchive(sourcePath: Path, dirName: String, archivePath: String) {
+        val archiveDir = Paths.get(archivePath, dirName)
+        Files.createDirectories(archiveDir)
+
+        val destinationPath = archiveDir.resolve(sourcePath.fileName)
+        Files.move(sourcePath, destinationPath, StandardCopyOption.REPLACE_EXISTING)
+    }
+
+    private fun parseConfigFromFile(
+        filePath: Path,
+        validProducts: List<String>,
+        archivePath: String
+    ): Pair<Config, String>? {
+
+        return try {
+            FileInputStream(filePath.toFile())
+                .use { inputStream ->
+
+                    XSSFWorkbook(inputStream)
+                        .use { workbook ->
+
+                            val sheet = workbook.getSheetAt(0)
+                            val firstCell = sheet.getRow(0)?.getCell(0)
+                            if (firstCell?.cellType != CellType.STRING) {
+                                return null
+                            }
+
+                            val header = firstCell.stringCellValue.trim()
+                            if (!header.startsWith("Config")) {
+                                return null
+                            }
+
+                            val headerWords = header.split(Regex("\\s+"))
+                            val dirName = headerWords.getOrNull(2)?.trim().orEmpty()
+                            val product = headerWords.getOrNull(3)?.trim().orEmpty()
+
+                            if (dirName.isBlank() || product.isBlank()) {
+                                logger.warn("Missing directory or product in header for $filePath")
+                                return null
+                            }
+
+                            val ucid = readStringCell(workbook = workbook, rowIndex = 1)
+                                .substringAfter(" ", "").trim()
+
+                            val exportDate = readStringCell(workbook = workbook, rowIndex = 2)
+                                .split(Regex("\\s+"))
+                                .getOrNull(2)
+                                .orEmpty()
+                                .trim()
+
+                            val ope = readStringCell(workbook = workbook, rowIndex = 3)
+                                .substringAfter(":", "").trim()
+
+                            val customer = readStringCell(workbook = workbook, rowIndex = 4)
+                                .substringAfter(":", "").trim()
+
+                            if (ucid.isBlank()) {
+                                logger.warn("UCID is missing in $filePath")
+                                return null
+                            }
+
+                            if (product !in validProducts) {
+                                logger.error("Invalid product $product in $filePath")
+                                return null
+                            }
+
+                            /*
+                             * Store the path relative to the selected
+                             * year's archive folder.
+                             */
+                            val relativeFileName = Paths.get(dirName, filePath.fileName.toString()).toString()
+
+                            val archiveDir = Paths.get(archivePath, dirName)
+                            val isUnique =
+                                if (Files.isDirectory(archiveDir) && Files.exists(archiveDir.resolve(filePath.fileName))) {
+                                    "0"
+                                } else {
+                                    "1"
+                                }
+
+                            val config = Config(
+                                product = product,
+                                ucid = ucid,
+                                exportDate = exportDate,
+                                ope = ope,
+                                customer = customer,
+                                fileName =
+                                    relativeFileName,
+                                unique = isUnique
+                            )
+
+                            config to dirName
+                        }
+                }
+
+        } catch (e: Exception) {
+
+            logger.error("Could not read or parse Excel file: $filePath", e)
+            null
         }
     }
 
-    private fun parseConfigFromFile(filePath: Path): Pair<Config, String>? {
-        try {
-            FileInputStream(filePath.toFile()).use { fis ->
-                XSSFWorkbook(fis).use { workbook ->
-                    val sheet = workbook.getSheetAt(0)
-                    val firstCell = sheet.getRow(0)?.getCell(0)
+    private fun readStringCell(workbook: XSSFWorkbook, rowIndex: Int): String {
 
-                    // Guard Clause: Exit early if not a valid config file
-                    if (firstCell?.cellType != CellType.STRING || !firstCell.stringCellValue.startsWith("Config")) {
-                        return null
-                    }
+        val sheet = workbook.getSheetAt(0)
 
-                    val headerWords = firstCell.stringCellValue.split(" ")
-                    val product = headerWords.getOrNull(3) ?: "Unknown"
-                    val dirName = headerWords.getOrNull(2) ?: "Misc"
+        val cell = sheet.getRow(rowIndex)?.getCell(0) ?: return ""
 
-                    // Using safe calls (?.) and elvis operators (?:) to prevent NullPointerExceptions
-                    val ucid = sheet.getRow(1)?.getCell(0)?.stringCellValue?.split(" ")?.getOrNull(1) ?: ""
-                    val exportDate = sheet.getRow(2)?.getCell(0)?.stringCellValue?.split(" ")?.getOrNull(2) ?: ""
-                    val ope = sheet.getRow(3)?.getCell(0)?.stringCellValue?.substringAfter(": ") ?: ""
-                    val customer = sheet.getRow(4)?.getCell(0)?.stringCellValue?.substringAfter(": ") ?: ""
-                    val fileName = dirName + "\\" + filePath.fileName.toString()
+        return when (cell.cellType) {
 
-                    val archiveDir = Paths.get(archiveYearPath, dirName)
-                    val isUnique = if (Files.isDirectory(archiveDir)) "0" else "1"
+            CellType.STRING ->
+                cell.stringCellValue
 
-                    if (!products.contains(product)) {
-                        logger.error("Invalid product $product in $fileName")
-                        return null
-                    }
+            CellType.NUMERIC ->
+                cell.numericCellValue.toString()
 
-                    // Return a new, immutable Config object
-                    val config = Config(
-                        product = product, ucid = ucid, exportDate = exportDate, ope = ope,
-                        customer = customer, fileName = fileName, unique = isUnique
-                    )
-                    return config to dirName
-                }
-            }
-        } catch (e: IOException) {
-            logger.error("Could not read or parse Excel file: $filePath", e)
-            return null
+            CellType.BOOLEAN ->
+                cell.booleanCellValue.toString()
+
+            CellType.FORMULA ->
+                cell.toString()
+
+            else -> ""
         }
     }
 
     @FXML
     fun searchByOpe() {
-        val opeToFind = opeTextField.text
 
-        if (opeToFind.isNullOrBlank()) {
+        val opeToFind = opeTextField.text.trim()
+
+        if (opeToFind.isBlank()) {
             ucidTableView.placeholder = Label("Please enter an OPE to search")
             return
         }
 
+        val requestedYear = currentYear
+
         opeSearchButton.isDisable = true
         ucidTableView.items.clear()
+
         ucidTableView.placeholder = Label("Loading details for OPE: $opeToFind...")
 
         controllerScope.launch {
+
             try {
-                val results = withContext(Dispatchers.IO) {
-                    fetchUcidDetailsForOpe(opeToFind)
-                }
+                val results =
+                    withContext(Dispatchers.IO) {
+                        fetchUcidDetailsForOpe(ope = opeToFind, year = requestedYear)
+                    }
+
                 ucidTableView.items = FXCollections.observableArrayList(results)
+
                 if (results.isEmpty()) {
                     ucidTableView.placeholder = Label("No data found for OPE: $opeToFind.")
                 }
+
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                if (e is CancellationException) {
-                    ensureActive()
-                }
+
                 logger.error("Failed to fetch details for OPE: $opeToFind", e)
+
                 ucidTableView.placeholder = Label("Error loading details. See logs for details.")
+
             } finally {
                 opeSearchButton.isDisable = false
             }
         }
-
     }
 
-    private suspend fun fetchUcidDetailsForOpe(ope: String): List<UcidDetails> {
-        val mongoResults = MongoManage.collection
+    private suspend fun fetchUcidDetailsForOpe(ope: String, year: String): List<UcidDetails> {
+
+        val collection = MongoManage.select(year)
+
+        return collection
             .withDocumentClass<UcidDetails>()
             .find(eq("ope", ope))
             .projection(
@@ -648,31 +982,48 @@ class MainController {
                 )
             )
             .toList()
-        return mongoResults.map { result ->
-            UcidDetails(result.ucid, result.exportDate, result.fileName)
-        }.sortedByDescending { it.exportDate }
+            .map { result ->
+                UcidDetails(result.ucid, result.exportDate, result.fileName)
+            }
+            .sortedByDescending {
+                it.exportDate
+            }
     }
 
     @FXML
     fun generateProductReport() {
+
         val selectedMonthName = monthComboBox.value
 
         if (selectedMonthName.isNullOrBlank()) {
-            productTableView.placeholder = Label("Please select a month and enter a year")
+            productTableView.placeholder = Label("Please select a month.")
+            return
+        }
+
+        val reportYear = yearTextField.text.trim().ifBlank { currentYear }
+
+        if (
+            reportYear.length != 4 || reportYear.toIntOrNull() == null
+        ) {
+            productTableView.placeholder =
+                Label("Enter a valid four-digit year.")
             return
         }
 
         reportButton.isDisable = true
         productTableView.items.clear()
+
         productTableView.placeholder = Label("Loading report...")
 
         controllerScope.launch {
+
             try {
                 val results = withContext(Dispatchers.IO) {
-                    fetchProductCounts(selectedMonthName, currentYear)
+                    fetchProductCounts(monthName = selectedMonthName, year = reportYear)
                 }
 
                 productTableView.items = FXCollections.observableArrayList(results)
+
                 if (results.isEmpty()) {
                     productTableView.placeholder = Label("No data found for the selected period.")
                 }
@@ -680,55 +1031,67 @@ class MainController {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+
                 logger.error("Failed to generate product report", e)
+
                 productTableView.placeholder = Label("Error loading report. See logs for details.")
+
             } finally {
-                // Re-enable the button
                 reportButton.isDisable = false
             }
         }
     }
 
-    suspend fun fetchProductCounts(monthName: String, year: String): List<ProductCount> {
+    private suspend fun fetchProductCounts(monthName: String, year: String): List<ProductCount> {
 
-        val monthNumber = Month.entries.first { it.getDisplayName(TextStyle.FULL, Locale.ENGLISH) == monthName }.value
-        val monthString = monthNumber.toString().padStart(2, '0')
+        val collection =
+            MongoManage.select(year)
 
-        // Create a regex to match dates like "YYYY-MM-DD"
+        val monthNumber = Month.entries
+            .first { it.getDisplayName(TextStyle.FULL, Locale.ENGLISH) == monthName }
+
+        val monthString = monthNumber
+            .toString()
+            .padStart(2, '0')
+
         val dateRegex = "^$year-$monthString-.*"
 
-        // Define the aggregation pipeline
-        val pipeline = listOf(
-            // Stage 1: Find documents that match the date AND have a non-null product field.
-            Aggregates.match(
-                Filters.and(
-                    Filters.regex("exportDate", dateRegex),
-                    Filters.type("product", BsonType.STRING),
-                )
-            ),
-            // Stage 2: Group by the 'product' field and count the items in each group
-            Aggregates.group("\$product", Accumulators.sum("count", 1)),
-            // Stage 3: Reshape the output to be more friendly
-            Aggregates.project(
-                Projections.fields(
-                    Projections.computed("product", $$"$_id"),
-                    Projections.include("count"),
-                    Projections.excludeId()
+        val pipeline =
+            listOf(
+                Aggregates.match(
+                    Filters.and(
+                        Filters.regex("exportDate", dateRegex),
+                        Filters.type("product", BsonType.STRING)
+                    )
+                ),
+                Aggregates.group("\$product", Accumulators.sum("count", 1)),
+                Aggregates.project(
+                    Projections.fields(
+                        Projections.computed("product", "\$_id"),
+                        Projections.include("count"),
+                        Projections.excludeId()
+                    )
                 )
             )
-        )
 
-        // Execute the pipeline and map the results to our UI data class
-        return MongoManage.collection
-            .aggregate<AggregationResult>(pipeline)
+        return collection
+            .aggregate<AggregationResult>(
+                pipeline
+            )
             .toList()
-            .filter { it.product != null }
-            .map { ProductCount(it.product!!, it.count) } // Map to the TableView's data class
-            .sortedByDescending { it.count } // Sort for better presentation
+            .mapNotNull { result ->
+                result.product?.let {
+                    ProductCount(product = it, count = result.count)
+                }
+            }
+            .sortedByDescending {
+                it.count
+            }
     }
 
     @FXML
     fun generateOpportunityReport() {
+
         val selectedProduct = productComboBox.value
 
         if (selectedProduct.isNullOrBlank()) {
@@ -736,51 +1099,65 @@ class MainController {
             return
         }
 
+        val requestedYear = productYearTextField
+            .text
+            .trim()
+            .ifBlank { currentYear }
+
+        if (
+            requestedYear.length != 4 || requestedYear.toIntOrNull() == null
+        ) {
+            opportunityTableView.placeholder = Label("Enter a valid four-digit year.")
+            return
+        }
+
         productButton.isDisable = true
         opportunityTableView.items.clear()
+
         opportunityTableView.placeholder = Label("Loading report...")
 
         controllerScope.launch {
-            try {
-                val results: List<ProductOpportunity> =
-                    withContext(Dispatchers.IO) {
-                        fetchRecentUcidInfo(selectedProduct)
 
+            try {
+                val results =
+                    withContext(Dispatchers.IO) {
+                        fetchRecentUcidInfo(product = selectedProduct, year = requestedYear)
                     }
 
-                opportunityTableView.items.setAll(results)
+                opportunityTableView.items
+                    .setAll(results)
 
-                opportunityTableView.placeholder =
-                    Label(
-                        if (results.isEmpty()) {
-                            "No opportunities found."
-                        } else {
-                            ""
-                        }
-                    )
+                if (results.isEmpty()) {
+                    opportunityTableView.placeholder = Label("No opportunities found.")
+                }
 
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                logger.error("Failed to generate product report", e)
+
+                logger.error("Failed to generate opportunity report", e)
+
                 opportunityTableView.placeholder = Label("Error loading report. See logs for details.")
+
             } finally {
-                // Re-enable the button
                 productButton.isDisable = false
             }
         }
-
     }
 
-    private suspend fun fetchRecentUcidInfo(product: String): List<ProductOpportunity> {
+    private suspend fun fetchRecentUcidInfo(product: String, year: String): List<ProductOpportunity> {
+
+        val collection = MongoManage.select(year)
+
         val pipeline = listOf(
-            Aggregates.match(eq("product", product)),
-
-            Aggregates.sort(Sorts.descending("exportDate")),
-
+            Aggregates.match(
+                eq("product", product)
+            ),
+            Aggregates.sort(
+                Sorts.descending("exportDate")
+            ),
             Aggregates.group(
-                "\$ope",
-                Accumulators.first("ope", "\$ope"),
+                "\$ope", Accumulators.first("ope", "\$ope"),
                 Accumulators.first("ucid", "\$ucid"),
                 Accumulators.first("customer", "\$customer"),
                 Accumulators.first("exportDate", "\$exportDate")
@@ -789,15 +1166,12 @@ class MainController {
                 Projections.fields(
                     Projections.include("ope", "ucid", "customer", "exportDate"),
                     Projections.excludeId()
-
                 )
             ),
-
-            Aggregates.sort(
-                Sorts.descending("exportDate")
-            )
+            Aggregates.sort(Sorts.descending("exportDate"))
         )
-        return MongoManage.collection
+
+        return collection
             .withDocumentClass<ProductOpportunity>()
             .aggregate(pipeline)
             .toList()
@@ -805,9 +1179,12 @@ class MainController {
 
     @FXML
     fun quit() {
+        shutdown()
         Platform.exit()
-
     }
 
-
+    fun shutdown() {
+        controllerScope.cancel()
+        MongoManage.disconnect()
+    }
 }

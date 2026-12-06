@@ -8,33 +8,76 @@ import org.slf4j.LoggerFactory
 object MongoManage {
     private var client: MongoClient? = null
 
+    private const val CONNECTION_STRING = "mongodb://localhost:27017"
     private const val DATABASE_NAME = "HPC-AI"
     private var database: MongoDatabase? = null
-    lateinit var collection: MongoCollection<Config>
+
 
     private val logger = LoggerFactory.getLogger(MongoManage::class.java)
 
-    fun connect() {
-        if (client != null) {
-            return
+    fun connect(): Boolean {
+        if (client != null && database != null) {
+            return true
         }
-        try {
-            logger.info("Connecting to MongoDB at mongodb://localhost:27017")
-            client = MongoClient.create("mongodb://localhost:27017")
-            database = org.dba.datafx.MongoManage.client?.getDatabase(DATABASE_NAME)
+        return try {
+            logger.info("Connecting to MongoDB at ${CONNECTION_STRING}...")
+
+            client = MongoClient.create(CONNECTION_STRING)
+            database = client?.getDatabase(DATABASE_NAME)
+            true
 
         } catch (e: Exception) {
             logger.error("Failed to connect to MongoDB: ${e.message}")
+            client = null
+            database = null
+            false
         }
     }
 
-    fun select(year: String) {
+    fun select(year: String): MongoCollection<Config> {
+        require(year.isNotBlank()) {
+            "MongoDB collection year cannot be blank."
+        }
+        if (database == null) {
+            logger.info(
+                "MongoDB not initialized. Connecting before selecting collection."
+            )
+            if (!connect()) {
+                throw IllegalStateException(
+                    "Unable to connect to MongoDB."
+                )
+            }
+        }
+        val db = database
+            ?: throw IllegalStateException(
+                "MongoDB database $DATABASE_NAME is unavailable."
+            )
+
+        val collectionName = "configs$year"
+
+        logger.info(
+            "Selecting MongoDB collection: $collectionName"
+        )
+
+        return db.getCollection<Config>(collectionName)
+    }
+
+    fun disconnect() {
         try {
-            collection = database?.getCollection<Config>("configs$year")
-                ?: throw IllegalStateException("MongoDB is not connected. Call MongoManage.connect() first.")
+            client?.close()
+            logger.info(
+                "MongoDB connection closed."
+            )
         } catch (e: Exception) {
-            logger.error("Failed to select collection: ${e.message}")
+            logger.error(
+                "Error closing MongoDB connection",e)
+
+        } finally {
+
+            database = null
+            client = null
         }
     }
-
 }
+
+
