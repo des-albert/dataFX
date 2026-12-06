@@ -688,10 +688,7 @@ class MainController {
                     val rollbackResult = collection.deleteOne(eq("ucid", newConfig.ucid))
 
                     logger.error(
-                        "Archive failed for $filePath. Database rollback deleted ${rollbackResult.deletedCount} record(s).",
-                        e
-                    )
-
+                        "Archive failed for $filePath. Database rollback deleted ${rollbackResult.deletedCount} record(s).",e)
                     throw e
                 }
 
@@ -805,11 +802,7 @@ class MainController {
         Files.move(sourcePath, destinationPath, StandardCopyOption.REPLACE_EXISTING)
     }
 
-    private fun parseConfigFromFile(
-        filePath: Path,
-        validProducts: List<String>,
-        archivePath: String
-    ): Pair<Config, String>? {
+    private fun parseConfigFromFile(filePath: Path, validProducts: List<String>, archivePath: String): Pair<Config, String>? {
 
         return try {
             FileInputStream(filePath.toFile())
@@ -839,7 +832,9 @@ class MainController {
                             }
 
                             val ucid = readStringCell(workbook = workbook, rowIndex = 1)
-                                .substringAfter(" ", "").trim()
+                                .substringAfter(" ", "")
+                                .substringBefore(" ", "")
+                                .trim()
 
                             val exportDate = readStringCell(workbook = workbook, rowIndex = 2)
                                 .split(Regex("\\s+"))
