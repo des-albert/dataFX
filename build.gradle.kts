@@ -35,7 +35,7 @@ javafx {
 }
 
 dependencies {
-    implementation("org.mongodb:mongodb-driver-kotlin-coroutine:5.11.1")
+    implementation("org.mongodb:mongodb-driver-kotlin-coroutine:5.16.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-javafx:1.11.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
     implementation("org.apache.commons:commons-lang3:3.20.0")
@@ -51,12 +51,26 @@ tasks.withType<Test> {
     useJUnitPlatform()
 }
 
-tasks.withType<Jar> {
+tasks.withType<Jar>().configureEach {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
     manifest {
-        attributes["Main-Class"] = application.mainClass.get()
+        attributes(
+            "Main-Class" to "org.dba.datafx.MainApplication"
+        )
     }
-    from(configurations.runtimeClasspath.get().map { if (it.isDirectory) it else zipTree(it) })
+
+    from(
+        configurations.runtimeClasspath.map { runtimeClasspath ->
+            runtimeClasspath.map { dependency ->
+                if (dependency.isDirectory) {
+                    dependency
+                } else {
+                    zipTree(dependency)
+                }
+            }
+        }
+    )
 }
 
 jlink {

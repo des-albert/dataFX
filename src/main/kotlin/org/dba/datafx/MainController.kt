@@ -16,6 +16,7 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook
 import org.bson.BsonType
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
+import java.io.File
 import java.io.FileInputStream
 import java.io.IOException
 import java.nio.file.Files
@@ -234,38 +235,62 @@ class MainController {
 
     @FXML
     fun loadUCID() {
-        val ucidToFind = textFieldUCID.text
+        val ucidToFind = textFieldUCID.text.trim()
         if (ucidToFind.isBlank()) {
             textAreaResult.text = "Please enter a UCID to load."
             return
         }
+
+        buttonLoad.isDisable = true
+        textAreaResult.text = "Loading UCID: $ucidToFind..."
+
         controllerScope.launch {
+            try {
+                val config = withContext(Dispatchers.IO) {
+                    MongoManage.collection
+                        .find(eq("ucid", ucidToFind))
+                        .firstOrNull()
+                }
+                if (config != null) {
+                    textFieldOPE.text = config.ope
+                    textFieldProduct.text = config.product
+                    textFieldFileName.text = config.fileName
+                    textFieldCustomer.text = config.customer
+                    textFieldDate.text = config.exportDate
 
-            val config = withContext(Dispatchers.IO) {
-                MongoManage.collection.find(eq("ucid", ucidToFind)).firstOrNull()
-            }
-            if (config != null) {
-                textFieldOPE.text = config.ope
-                textFieldProduct.text = config.product
-                textFieldFileName.text = config.fileName
-                textFieldCustomer.text = config.customer
-                textFieldDate.text = config.exportDate
+                    val configFile = File(config.fileName)
 
-                textAreaResult.text = "Successfully loaded data for customer: ${config.customer}"
+                    ucidDirName = configFile.parent ?: ""
+                    ucidFileName = configFile.name
 
-                ucidDirName = config.fileName.split("\\").first()
-                ucidFileName = config.fileName.split("\\").last()
+                    textAreaResult.text = "Successfully loaded data for customer: ${config.customer}"
 
-            } else {
-                textFieldOPE.clear()
-                textFieldProduct.clear()
-                textFieldFileName.clear()
-                textFieldCustomer.clear()
-                textFieldDate.clear()
+                } else {
+                    clearLoadedUCIDFields()
 
-                textAreaResult.text = "No data found for UCID: $ucidToFind"
+                    ucidDirName = ""
+                    ucidFileName = ""
+
+                    textAreaResult.text = "No data found for UCID: $ucidToFind"
+                }
+            } catch (e: Exception) {
+                if (e is CancellationException) {
+                    ensureActive()
+                }
+                clearLoadedUCIDFields()
+
+            } finally {
+                buttonLoad.isDisable = false
             }
         }
+    }
+
+    private fun clearLoadedUCIDFields() {
+        textFieldOPE.clear()
+        textFieldProduct.clear()
+        textFieldFileName.clear()
+        textFieldCustomer.clear()
+        textFieldDate.clear()
     }
 
     @FXML
