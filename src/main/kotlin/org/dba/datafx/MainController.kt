@@ -378,9 +378,7 @@ class MainController {
         } catch (e: IOException) {
 
             logger.error(
-                "Failed to delete archive file: $fileName",
-                e
-            )
+                "Failed to delete archive file: $fileName",e)
 
             false
         }
