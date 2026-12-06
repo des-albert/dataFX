@@ -877,16 +877,7 @@ class MainController {
                                     "1"
                                 }
 
-                            val config = Config(
-                                product = product,
-                                ucid = ucid,
-                                exportDate = exportDate,
-                                ope = ope,
-                                customer = customer,
-                                fileName =
-                                    relativeFileName,
-                                unique = isUnique
-                            )
+                            val config = Config(product = product, ucid = ucid, exportDate = exportDate, ope = ope, customer = customer, fileName = relativeFileName, unique = isUnique)
 
                             config to dirName
                         }
