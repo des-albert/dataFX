@@ -273,11 +273,18 @@ class MainController {
 
                     textAreaResult.text = "No data found for UCID: $ucidToFind"
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                if (e is CancellationException) {
-                    ensureActive()
-                }
+                ucidDirName = ""
+                ucidFileName = ""
+
                 clearLoadedUCIDFields()
+                logger.error(
+                    "Error loading UCID: $ucidToFind",e)
+
+                textAreaResult.text =
+                    "Error loading UCID: $ucidToFind\n${e.message}"
 
             } finally {
                 buttonLoad.isDisable = false
@@ -370,15 +377,12 @@ class MainController {
                     }
                 }
 
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                if (e is CancellationException) {
-                    ensureActive()
-                }
 
                 logger.error(
-                    "Error deleting UCID: $ucidToDelete",
-                    e
-                )
+                    "Error deleting UCID: $ucidToDelete",e)
 
                 textAreaResult.text =
                     "Error deleting UCID: $ucidToDelete\n${e.message}"
@@ -434,10 +438,9 @@ class MainController {
                     processExcelFiles()
                 }
                 textAreaResult.appendText("Finished processing all files.\n")
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                if (e is CancellationException) {
-                    ensureActive()
-                }
                 logger.error("A critical error occurred during file processing.", e)
                 textAreaResult.appendText("ERROR: An unexpected error occurred. Check logs.\n")
             } finally {
@@ -451,33 +454,52 @@ class MainController {
 
         products = loadProductList()
 
-        productComboBox.items.addAll(products)
+        withContext(Dispatchers.JavaFx) {
+            productComboBox.items.setAll(products)
+        }
 
         if (!Files.isDirectory(downloadPath)) {
             logger.error("Downloads directory not found: $downloadPath")
-            withContext(Dispatchers.JavaFx) { textAreaResult.appendText("ERROR: Downloads directory not found.\n") }
+
+            withContext(Dispatchers.JavaFx) {
+                textAreaResult.appendText("ERROR: Downloads directory not found.\n") }
             return
         }
 
         val excelFiles = findExcelFiles(downloadPath)
-        withContext(Dispatchers.JavaFx) { textAreaResult.appendText("Found ${excelFiles.size} Excel files to process.\n") }
+        withContext(Dispatchers.JavaFx) {
+            textAreaResult.appendText("Found ${excelFiles.size} Excel files to process.\n") }
 
         for (filePath in excelFiles) {
+            currentCoroutineContext().ensureActive()
             try {
-                val (newConfig, dirName) = parseConfigFromFile(filePath) ?: continue
+                val result = parseConfigFromFile(filePath)
+
+                if (result == null) {
+                    logger.warn("File ${filePath.fileName} is not a valid config file.")
+                    withContext(Dispatchers.JavaFx) {
+                        textAreaResult.appendText("Skipped invalid config file: ${filePath.fileName}\n")
+                    }
+                    continue
+                }
+
+                val (newConfig, dirName) = result
 
                 MongoManage.collection.insertOne(newConfig)
                 logger.info("Successfully inserted config from: ${newConfig.fileName}")
 
                 moveFileToArchive(filePath, dirName)
 
+                logger.info(
+                    "Successfully archived file: $filePath"
+                )
+
                 withContext(Dispatchers.JavaFx) {
                     textAreaResult.appendText("Processed and archived: ${filePath.fileName}\n")
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                if (e is CancellationException) {
-                    currentCoroutineContext().ensureActive()
-                }
                 logger.error("Failed to process file $filePath", e)
                 withContext(Dispatchers.JavaFx) {
                     textAreaResult.appendText("ERROR processing file: ${filePath.fileName}. See logs.\n")
@@ -515,7 +537,7 @@ class MainController {
         return try {
             Files.walk(directoryPath, 1)
                 .filter {
-                    Files.isRegularFile(it) && (it.toString().endsWith(".xlsx") || it.toString().endsWith(".xls"))
+                    Files.isRegularFile(it) && (it.toString().endsWith(".xlsx"))
                 }
                 .toList()
         } catch (e: IOException) {
@@ -655,10 +677,9 @@ class MainController {
                     productTableView.placeholder = Label("No data found for the selected period.")
                 }
 
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                if (e is CancellationException) {
-                    ensureActive()
-                }
                 logger.error("Failed to generate product report", e)
                 productTableView.placeholder = Label("Error loading report. See logs for details.")
             } finally {
@@ -738,10 +759,9 @@ class MainController {
                         }
                     )
 
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                if (e is CancellationException) {
-                    ensureActive()
-                }
                 logger.error("Failed to generate product report", e)
                 opportunityTableView.placeholder = Label("Error loading report. See logs for details.")
             } finally {
