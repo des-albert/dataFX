@@ -35,8 +35,8 @@
                 </toggleGroup>
             </RadioButton>
             <RadioButton fx:id="radio2025" layoutX="450.0" layoutY="158.0" mnemonicParsing="false" onAction="#yearSelect" text="2025" toggleGroup="$yearGroup" />
-            <RadioButton fx:id="radio2026" layoutX="450.0" layoutY="187.0" mnemonicParsing="false" onAction="#yearSelect" text="2026" toggleGroup="$yearGroup" />
-            <RadioButton fx:id="radio2027" layoutX="450.0" layoutY="213.0" mnemonicParsing="false" onAction="#yearSelect" selected="true" text="2027">
+            <RadioButton fx:id="radio2026" layoutX="450.0" layoutY="187.0" mnemonicParsing="false" onAction="#yearSelect" text="2026" selected="true" toggleGroup="$yearGroup" />
+            <RadioButton fx:id="radio2027" layoutX="450.0" layoutY="213.0" mnemonicParsing="false" onAction="#yearSelect" text="2027" toggleGroup="$yearGroup">
             <Label fx:id="labelJDK" layoutX="653.0" layoutY="144.0" prefHeight="25.0" prefWidth="395.0" text="JDK" />
             <Label fx:id="labelJavaFX" layoutX="653.0" layoutY="185.0" prefHeight="25.0" prefWidth="391.0" text="JavaFX" />
             <Label layoutX="39.0" layoutY="90.0" stylesheets="@../../../css/style.css" text="Customer" />
