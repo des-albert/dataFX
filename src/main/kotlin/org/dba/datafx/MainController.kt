@@ -124,6 +124,9 @@ class MainController {
     lateinit var radio2026: RadioButton
 
     @FXML
+    lateinit var radio2027: RadioButton
+
+    @FXML
     lateinit var yearTextField: TextField
 
     @FXML
@@ -231,7 +234,8 @@ class MainController {
             listOf(
                 radio2024,
                 radio2025,
-                radio2026
+                radio2026,
+                radio2027
             ).firstOrNull {
                 it.text.trim() == currentYear
             }

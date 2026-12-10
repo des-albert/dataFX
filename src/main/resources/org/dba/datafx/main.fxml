@@ -14,7 +14,7 @@
 <?import javafx.scene.layout.AnchorPane?>
 <?import javafx.scene.text.Font?>
 
-<TabPane fx:id="tabPane" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="700" prefWidth="1100.0" styleClass="root" stylesheets="@../../../css/style.css" tabClosingPolicy="UNAVAILABLE" xmlns="http://javafx.com/javafx/26.0.2" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.dba.datafx.MainController">
+<TabPane fx:id="tabPane" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="700" prefWidth="1100.0" styleClass="root" stylesheets="@../../../css/style.css" tabClosingPolicy="UNAVAILABLE" xmlns="http://javafx.com/javafx/27.0.1.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.dba.datafx.MainController">
 
     <Tab fx:id="tabMain" text="Main">
         <AnchorPane minHeight="0.0" minWidth="0.0" prefHeight="506.0" prefWidth="679.0" styleClass="root">
@@ -29,13 +29,14 @@
             <TextField fx:id="textFieldDate" layoutX="158.0" layoutY="205.0" prefHeight="25.0" prefWidth="149.0" />
             <TextArea fx:id="textAreaResult" layoutX="158.0" layoutY="349.0" prefHeight="290.0" prefWidth="639.0" />
 
-            <RadioButton fx:id="radio2024" layoutX="467.0" layoutY="139.0" mnemonicParsing="false" onAction="#yearSelect" text="2024">
+            <RadioButton fx:id="radio2024" layoutX="450.0" layoutY="125.0" mnemonicParsing="false" onAction="#yearSelect" text="2024">
                 <toggleGroup>
                     <ToggleGroup fx:id="yearGroup" />
                 </toggleGroup>
             </RadioButton>
-            <RadioButton fx:id="radio2025" layoutX="467.0" layoutY="170.0" mnemonicParsing="false" onAction="#yearSelect" text="2025" toggleGroup="$yearGroup" />
-            <RadioButton fx:id="radio2026" layoutX="467.0" layoutY="197.0" mnemonicParsing="false" onAction="#yearSelect" selected="true" text="2026" toggleGroup="$yearGroup" />
+            <RadioButton fx:id="radio2025" layoutX="450.0" layoutY="158.0" mnemonicParsing="false" onAction="#yearSelect" text="2025" toggleGroup="$yearGroup" />
+            <RadioButton fx:id="radio2026" layoutX="450.0" layoutY="187.0" mnemonicParsing="false" onAction="#yearSelect" text="2026" toggleGroup="$yearGroup" />
+            <RadioButton fx:id="radio2027" layoutX="450.0" layoutY="213.0" mnemonicParsing="false" onAction="#yearSelect" selected="true" text="2027">
             <Label fx:id="labelJDK" layoutX="653.0" layoutY="144.0" prefHeight="25.0" prefWidth="395.0" text="JDK" />
             <Label fx:id="labelJavaFX" layoutX="653.0" layoutY="185.0" prefHeight="25.0" prefWidth="391.0" text="JavaFX" />
             <Label layoutX="39.0" layoutY="90.0" stylesheets="@../../../css/style.css" text="Customer" />
@@ -48,6 +49,7 @@
                 </font>
             </Label>
             <Button fx:id="buttonDelete" layoutX="580.0" layoutY="28.0" mnemonicParsing="false" onAction="#deleteUCID" text="Delete Data" />
+         </RadioButton>
         </AnchorPane>
     </Tab>
 
